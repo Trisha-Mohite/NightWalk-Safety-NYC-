@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="NightWalk NYC - Night crime safety map for New York City street segments">
+  <title>NightWalk NYC - Night Crime Safety Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="lib/maplibre-gl.css">
+</head>
+<body>
+  <div class="page">
+  <nav class="site-nav" aria-label="Main">
+    <a class="nav-brand" href="#map" data-view="map"><span class="nav-moon"></span>NightWalk NYC</a>
+    <div class="nav-tabs">
+      <a class="nav-tab is-active" href="#map" data-view="map" aria-current="page">Map</a>
+      <a class="nav-tab" href="#process" data-view="process">Process</a>
+    </div>
+  </nav>
+
+  <div id="view-map">
+  <!-- Poster Container -->
+    <main class="poster" id="poster">
+      <!-- Top Header -->
+      <header class="poster-header">
+        <!-- Empire State Drawing - top right of poster header -->
+        <div class="empire-state" id="empireState">
+          <img src="ref-empire-state.png" alt="Hand-drawn New York skyline with the Empire State Building and Brooklyn Bridge" class="empire-image">
+        </div>
+
+        <div class="title-block">
+          <p class="kicker"><span class="kicker-dot"></span>A night-time street safety map · New York City</p>
+          <h1 class="title">NIGHT WALK SAFETY MAP</h1>
+        </div>
+
+        <div class="segment-label-wrap">
+          <div class="segment-label" id="segmentLabel">
+            <span class="segment-label-text">FIND OUT WHICH STREET IS <span class="orange-word">SAFE FOR YOU</span> AT NIGHT</span>
+            <span class="segment-label-line" id="segmentLabelLine"></span>
+            <span class="segment-label-sub">NEW YORK CITY (OCT–DEC 2025, 8 PM–6 AM)</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Key numbers -->
+      <section class="stats-strip" aria-label="Key numbers">
+        <div class="stat"><span class="stat-num" data-stat="segments">423,396</span><span class="stat-label">street segments scored</span></div>
+        <div class="stat"><span class="stat-num" data-stat="crimes">14,144</span><span class="stat-label">night crimes matched</span></div>
+        <div class="stat"><span class="stat-num" data-stat="stations">496</span><span class="stat-label">subway stations</span></div>
+        <div class="stat"><span class="stat-num" data-stat="improve">16.2%</span><span class="stat-label">model gain over baseline</span></div>
+      </section>
+
+      <!-- Introduction and cards -->
+      <div class="story">
+        <div class="story-right">
+          <!-- Introduction -->
+        <section class="introduction" id="introduction">
+          <h2 class="section-title">INTRODUCTION</h2>
+          <div class="intro-text" id="introText">
+            <!-- Filled from results.json -->
+          </div>
+        </section>
+  
+        <!-- Info Cards -->
+        <section class="info-cards" id="infoCards">
+          <div class="info-card">
+            <span class="card-number">01</span>
+            <h3 class="card-title">STREET SEGMENTS</h3>
+            <p class="card-text" id="card1Text"></p>
+          </div>
+          <div class="info-card">
+            <span class="card-number">02</span>
+            <h3 class="card-title">NIGHT CRIME</h3>
+            <p class="card-text" id="card2Text"></p>
+          </div>
+          <div class="info-card">
+            <span class="card-number">03</span>
+            <h3 class="card-title">STREET LIGHTS</h3>
+            <p class="card-text" id="card3Text"></p>
+          </div>
+          <div class="info-card">
+            <span class="card-number">04</span>
+            <h3 class="card-title">SUBWAY STATIONS</h3>
+            <p class="card-text" id="card4Text"></p>
+          </div>
+          <div class="info-card">
+            <span class="card-number">05</span>
+            <h3 class="card-title">THE MODEL</h3>
+            <p class="card-text" id="card5Text"></p>
+          </div>
+        </section>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Map Section (full width) -->
+    <section class="map-section">
+        <div class="map-header">
+          <h2 class="section-title">EXPLORE THE MAP</h2>
+          <p class="map-hint">Hover for a quick score · rest on a street to highlight it · click for details</p>
+        </div>
+
+        <div class="map-wrapper" id="mapWrapper">
+          <!-- MapLibre map -->
+          <div id="map" class="map"></div>
+
+
+          <!-- Search -->
+          <div class="search-wrapper" id="searchWrapper">
+            <input type="text" id="streetSearch" class="search-input" placeholder="Search street name..." autocomplete="off" aria-label="Search street name">
+            <div class="search-results" id="searchResults"></div>
+          </div>
+
+          <!-- Legend -->
+          <div class="legend" id="legend">
+            <div class="legend-title">SAFETY SCORE</div>
+            <div class="legend-ramp" id="legendRamp"></div>
+            <div class="legend-labels">
+              <span>Lower risk</span>
+              <span>Higher risk</span>
+            </div>
+          </div>
+
+          <!-- Map controls -->
+          <div class="map-controls" id="mapControls">
+            <button class="zoom-btn" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+            <button class="zoom-btn" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+            <button class="zoom-btn" id="zoomReset" aria-label="Reset view" title="Reset view">⌂</button>
+          </div>
+
+          <!-- Selected segment card -->
+          <div class="segment-card" id="segmentCard" style="display: none;">
+            <button class="card-close" id="cardClose" aria-label="Close segment details">×</button>
+            <h3 class="card-segment-name" id="cardSegmentName"></h3>
+            <p class="card-segment-type" id="cardSegmentType"></p>
+            <div class="card-stats" id="cardStats"></div>
+          </div>
+        </div>
+
+        <!-- Map footnotes -->
+        <div class="map-footnotes" id="mapFootnotes"></div>
+      </section>
+
+  
+  </div><!-- /view-map -->
+
+  <div id="view-process" hidden>
+<header class="proc-hero">
+    <img src="ref-empire-state.png" alt="" class="empire-image">
+    <p class="kicker"><span class="kicker-dot"></span>Process · how the map was made</p>
+    <h1 class="proc-title">From open city data to a score for every street</h1>
+    <p class="proc-lead">NightWalk gives each of 423,396 walkable street segments in New York City a relative night-time safety score. This page walks through every step: the data, the choices made along the way, the model, how well it works, and where it falls short.</p>
+  </header>
+
+  <div class="proc-wrap">
+    <aside class="toc" aria-label="On this page">
+      <span class="toc-title">On this page</span>
+      <a href="#overview">Overview</a>
+      <a href="#data">1 · Data sources</a>
+      <a href="#cleaning">2 · Cleaning</a>
+      <a href="#segments">3 · Street segments</a>
+      <a href="#joins">4 · Joining the data</a>
+      <a href="#dataset">5 · The dataset</a>
+      <a href="#model">6 · The model</a>
+      <a href="#evaluation">7 · Evaluation</a>
+      <a href="#score">8 · From model to score</a>
+      <a href="#website">9 · Building the map</a>
+      <a href="#limits">10 · Limits</a>
+      <a href="#next">11 · What next</a>
+      <a href="#glossary">Glossary</a>
+    </aside>
+
+    <main class="proc-body">
+
+      <section class="proc-section" id="overview">
+        <p class="proc-kicker">Overview</p>
+        <h2>The idea in one minute</h2>
+        <p>The question: <strong>which streets in New York see more reported crime at night, once you account for what kind of street it is and where it is?</strong> The project combines four public datasets, splits the city into walkable street segments, counts what happens near each one, and trains a model that predicts a night-time crime rate per segment. Segments are then ranked, and the rank becomes the score you see on the map.</p>
+        <div class="flow" role="list">
+          <div class="flow-step" role="listitem"><div class="flow-num">1</div><div class="flow-name">Collect</div><p class="flow-desc">NYPD, 311, MTA and OpenStreetMap data</p></div>
+          <div class="flow-step" role="listitem"><div class="flow-num">2</div><div class="flow-name">Clean</div><p class="flow-desc">Keep night hours, seven crime types, valid coordinates</p></div>
+          <div class="flow-step" role="listitem"><div class="flow-num">3</div><div class="flow-name">Segment</div><p class="flow-desc">Cut the walking network into 423,396 segments</p></div>
+          <div class="flow-step" role="listitem"><div class="flow-num">4</div><div class="flow-name">Join</div><p class="flow-desc">Count crimes, light complaints and stations per segment</p></div>
+          <div class="flow-step" role="listitem"><div class="flow-num">5</div><div class="flow-name">Model</div><p class="flow-desc">Poisson gradient boosting predicts crimes per 100 ft</p></div>
+          <div class="flow-step" role="listitem"><div class="flow-num">6</div><div class="flow-name">Score</div><p class="flow-desc">Rank all segments and turn the rank into 0–100</p></div>
+        </div>
+        <div class="callout"><p class="callout-title">Read this first</p><p>The score is a ranking of <strong>reported</strong> night-time crime patterns across walkable segments. It is not a measure of personal safety, and it says nothing about any one person's experience on a street.</p></div>
+      </section>
+
+      <section class="proc-section" id="data">
+        <p class="proc-kicker">Step 1</p>
+        <h2>Data sources</h2>
+        <p>All four sources are open data. The notebook downloads them directly, so the whole analysis can be re-run.</p>
+        <div class="table-wrap"><table class="proc-table">
+          <thead><tr><th>Source</th><th>What it contains</th><th>How it is used</th></tr></thead>
+          <tbody>
+            <tr><td><strong>NYPD complaint data</strong><br><code>9s4h-37hy</code></td><td>45,814 night-time records, October to December 2025. 15,293 remain after selecting seven crime categories and cleaning coordinates.</td><td>Counted near each street segment: the thing the model learns to predict.</td></tr>
+            <tr><td><strong>311 service requests</strong><br><code>erm2-nwe9</code></td><td>9,606 street-light complaints in the same period; 9,213 have usable coordinates.</td><td>All complaints within 100 ft of a segment are counted, whatever their status.</td></tr>
+            <tr><td><strong>MTA subway stations</strong><br><code>39hk-dx4f</code></td><td>496 stations with usable coordinates.</td><td>Stations within 200 ft of a segment are counted.</td></tr>
+            <tr><td><strong>OpenStreetMap walking network</strong></td><td>Walkable edges across the five boroughs: roads, footways, steps and paths.</td><td>Provides the street segments, one row each.</td></tr>
+          </tbody></table></div>
+        <h3>What "night-time" means here</h3>
+        <p>Only complaints that started between <strong>8 PM and 6 AM</strong> (hours 20:00 through 05:59) from <strong>1 October to 31 December 2025</strong> are kept. Everything is filtered at download time with the city's open-data API.</p>
+      </section>
+
+      <section class="proc-section" id="cleaning">
+        <p class="proc-kicker">Step 2</p>
+        <h2>Cleaning the data</h2>
+        <h3>Which crimes count</h3>
+        <p>Seven offence labels from the NYPD data were selected:</p>
+        <ul>
+          <li>Robbery</li><li>Felony assault</li><li>Assault 3 and related offences</li><li>Grand larceny</li><li>Grand larceny of motor vehicle</li><li>Rape</li><li>Murder and non-negligent manslaughter</li>
+        </ul>
+        <p>Assault 3 is a misdemeanour, so the selection is "selected crime types", not only felonies. Records without valid latitude and longitude are dropped. That leaves <strong>15,293 crimes</strong>.</p>
+        <h3>Street-light complaints</h3>
+        <p>The first version counted only complaints that were still open. That mixes "is there a lighting problem" with "how quickly did the city fix it", so it was changed to count <strong>every</strong> complaint, regardless of status. After dropping rows with no coordinates, <strong>9,213</strong> complaints remain.</p>
+        <h3>Subway stations</h3>
+        <p>Latitude and longitude columns are converted to numbers and rows without them are dropped, leaving <strong>496 stations</strong>.</p>
+      </section>
+
+      <section class="proc-section" id="segments">
+        <p class="proc-kicker">Step 3</p>
+        <h2>Building the street segments</h2>
+        <p>Segments come from OpenStreetMap's walking network for New York City, downloaded with the OSMnx library. Each <em>edge</em> of that network, the stretch of street between two junctions, is one segment.</p>
+        <div class="cards">
+          <div class="mini"><div class="mini-num">846,944</div><div class="mini-label">eligible edges before clean-up</div></div>
+          <div class="mini"><div class="mini-num">−423,548</div><div class="mini-label">duplicate pairs removed</div></div>
+          <div class="mini"><div class="mini-num">423,396</div><div class="mini-label">unique segments kept</div></div>
+        </div>
+        <h3>Removing duplicates</h3>
+        <p>Many streets show up twice in the walking network, for example one edge per direction. Two edges with the <strong>same two endpoints and nearly the same length</strong> were treated as one segment, so no street is counted twice.</p>
+        <h3>Length limits</h3>
+        <p>Segments shorter than <strong>10 ft</strong> or longer than <strong>1,000 ft</strong> are excluded. The upper cap was tested at three values:</p>
+        <div class="table-wrap"><table class="proc-table"><thead><tr><th class="num">Length cap</th><th class="num">Crimes matched</th><th class="num">Unmatched</th><th>Reading</th></tr></thead><tbody><tr><td class="num">500 ft</td><td class="num">10,605</td><td class="num">4,688</td><td>Dropped the segments beside about 3,500 crimes (23% of all selected crimes)</td></tr><tr class=hl><td class="num">1,000 ft</td><td class="num">14,144</td><td class="num">1,149</td><td>Chosen: keeps nearly everything while still excluding very long edges</td></tr><tr><td class="num">2,000 ft</td><td class="num">14,255</td><td class="num">1,038</td><td>Only 111 more crimes than 1,000 ft</td></tr></tbody></table></div>
+        <p>A crime whose nearest segment was removed counts as unmatched, which is why a low cap throws away so many crimes.</p>
+      </section>
+
+      <section class="proc-section" id="joins">
+        <p class="proc-kicker">Step 4</p>
+        <h2>Joining everything to segments</h2>
+        <p>All layers are projected to <code>EPSG:2263</code> (the New York State Plane coordinate system, measured in <strong>feet</strong>) so distances can be set in feet. Then each source is attached to segments with a spatial join:</p>
+        <ol>
+          <li><strong>Crimes:</strong> each crime goes to its <em>nearest</em> segment, but only if that segment is within <strong>50 ft</strong>. This matched <strong>14,144</strong> crimes and left <strong>1,149</strong> unmatched.</li>
+          <li><strong>Light complaints:</strong> a 100 ft buffer is drawn around each segment and the complaints inside it are counted.</li>
+          <li><strong>Subway stations:</strong> a 200 ft buffer is drawn and the stations inside it are counted.</li>
+        </ol>
+        <p>The 50 ft cut-off was checked against 100 ft and 150 ft as a sensitivity test. NYPD locations are only approximate, so a crime can land on a neighbouring street instead of its true one. That is a built-in source of noise.</p>
+      </section>
+
+      <section class="proc-section" id="dataset">
+        <p class="proc-kicker">Step 5</p>
+        <h2>The modelling dataset</h2>
+        <p>One row per segment. Five inputs (features) and one target:</p>
+        <div class="table-wrap"><table class="proc-table"><thead><tr><th>Name</th><th>Type</th><th>Meaning</th></tr></thead><tbody>
+          <tr><td><code>highway</code></td><td>category</td><td>OpenStreetMap road type: residential, primary, footway, service, steps and so on. If a segment has several tags, the first is used.</td></tr>
+          <tr><td><code>light_complaints</code></td><td>count</td><td>311 street-light complaints within 100 ft.</td></tr>
+          <tr><td><code>transit_ct</code></td><td>count</td><td>Subway stations within 200 ft.</td></tr>
+          <tr><td><code>x</code>, <code>y</code></td><td>feet</td><td>Location of the middle of the segment.</td></tr>
+          <tr class="hl"><td><code>crimes_per_100ft</code></td><td>target</td><td><code>crime_count / (length_ft / 100)</code></td></tr>
+        </tbody></table></div>
+        <h3>Why a rate, and why length is not a feature</h3>
+        <p>Longer segments simply have more room for crimes to happen. Comparing raw counts would reward short streets. So the target is crimes <strong>per 100 ft</strong>, and the segment's length (divided by 100) is used as an <strong>exposure weight</strong> during training and testing. The model learns rates while accounting for length, without length itself dominating the predictions.</p>
+        <h3>Most segments have no crimes</h3>
+        <p><strong>97.76%</strong> of segments (413,907) have zero matched crimes. The chart is on a log scale, because otherwise only the first bar would be visible.</p>
+        <div class="bars"><div class="bar-row"><span class="bar-label">no crimes</span><span class="bar-track"><span class="bar-fill yellow" style="width:100.0%"></span></span><span class="bar-value">413,907</span></div><div class="bar-row"><span class="bar-label">1 crime</span><span class="bar-track"><span class="bar-fill " style="width:68.3%"></span></span><span class="bar-value">6,856</span></div><div class="bar-row"><span class="bar-label">2 crimes</span><span class="bar-track"><span class="bar-fill " style="width:57.0%"></span></span><span class="bar-value">1,599</span></div><div class="bar-row"><span class="bar-label">3 crimes</span><span class="bar-track"><span class="bar-fill " style="width:49.4%"></span></span><span class="bar-value">597</span></div><div class="bar-row"><span class="bar-label">4 crimes</span><span class="bar-track"><span class="bar-fill " style="width:41.4%"></span></span><span class="bar-value">212</span></div><div class="bar-row"><span class="bar-label">5 crimes</span><span class="bar-track"><span class="bar-fill " style="width:35.0%"></span></span><span class="bar-value">92</span></div><div class="bar-row"><span class="bar-label">6 crimes</span><span class="bar-track"><span class="bar-fill " style="width:31.4%"></span></span><span class="bar-value">58</span></div><div class="bar-row"><span class="bar-label">7 crimes</span><span class="bar-track"><span class="bar-fill " style="width:27.0%"></span></span><span class="bar-value">33</span></div><div class="bar-row"><span class="bar-label">8 crimes</span><span class="bar-track"><span class="bar-fill " style="width:19.8%"></span></span><span class="bar-value">13</span></div><div class="bar-row"><span class="bar-label">9 crimes</span><span class="bar-track"><span class="bar-fill " style="width:19.8%"></span></span><span class="bar-value">13</span></div><div class="bar-row"><span class="bar-label">10 or more</span><span class="bar-track"><span class="bar-fill " style="width:21.4%"></span></span><span class="bar-value">16</span></div></div>
+        <p class="chart-note">Number of segments (log scale) by matched night crimes on the segment.</p>
+        <h3>Crime rate by road type</h3>
+        <p>Secondary and primary roads have the highest observed rates among the larger groups. Busways top the list but have only 35 segments and 6 crimes, so that figure is not reliable. Footways have a low rate (0.0168 per 100 ft) yet hold the <strong>most crimes in total (7,832, or 55.4%)</strong> because there are 291,020 of them.</p>
+        <div class="bars"><div class="bar-row"><span class="bar-label">Busway</span><span class="bar-track"><span class="bar-fill " style="width:100.0%"></span></span><span class="bar-value">0.1025</span></div><div class="bar-row"><span class="bar-label">Secondary</span><span class="bar-track"><span class="bar-fill " style="width:90.1%"></span></span><span class="bar-value">0.0923</span></div><div class="bar-row"><span class="bar-label">Primary</span><span class="bar-track"><span class="bar-fill " style="width:74.5%"></span></span><span class="bar-value">0.0763</span></div><div class="bar-row"><span class="bar-label">Tertiary</span><span class="bar-track"><span class="bar-fill " style="width:57.1%"></span></span><span class="bar-value">0.0585</span></div><div class="bar-row"><span class="bar-label">Secondary link</span><span class="bar-track"><span class="bar-fill " style="width:55.1%"></span></span><span class="bar-value">0.0565</span></div><div class="bar-row"><span class="bar-label">Living street</span><span class="bar-track"><span class="bar-fill " style="width:40.2%"></span></span><span class="bar-value">0.0412</span></div><div class="bar-row"><span class="bar-label">Residential</span><span class="bar-track"><span class="bar-fill " style="width:39.4%"></span></span><span class="bar-value">0.0403</span></div><div class="bar-row"><span class="bar-label">Trunk</span><span class="bar-track"><span class="bar-fill " style="width:30.3%"></span></span><span class="bar-value">0.0311</span></div><div class="bar-row"><span class="bar-label">Pedestrian</span><span class="bar-track"><span class="bar-fill " style="width:28.8%"></span></span><span class="bar-value">0.0295</span></div><div class="bar-row"><span class="bar-label">Unclassified</span><span class="bar-track"><span class="bar-fill " style="width:23.7%"></span></span><span class="bar-value">0.0242</span></div><div class="bar-row"><span class="bar-label">Tertiary link</span><span class="bar-track"><span class="bar-fill " style="width:19.3%"></span></span><span class="bar-value">0.0198</span></div><div class="bar-row"><span class="bar-label">Primary link</span><span class="bar-track"><span class="bar-fill " style="width:18.9%"></span></span><span class="bar-value">0.0193</span></div><div class="bar-row"><span class="bar-label">Footway</span><span class="bar-track"><span class="bar-fill yellow" style="width:16.4%"></span></span><span class="bar-value">0.0168</span></div></div>
+        <p class="chart-note">Observed crimes per 100 ft, top 13 road types shown. Footway highlighted.</p>
+        <div class="table-wrap"><table class="proc-table"><thead><tr><th>Road type</th><th class="num">Segments</th><th class="num">Matched crimes</th><th class="num">Per 100 ft</th></tr></thead><tbody><tr><td>Busway</td><td class="num">35</td><td class="num">6</td><td class="num">0.1025</td></tr><tr><td>Secondary</td><td class="num">7,038</td><td class="num">940</td><td class="num">0.0923</td></tr><tr><td>Primary</td><td class="num">5,409</td><td class="num">556</td><td class="num">0.0763</td></tr><tr><td>Tertiary</td><td class="num">6,254</td><td class="num">561</td><td class="num">0.0585</td></tr><tr><td>Secondary link</td><td class="num">284</td><td class="num">17</td><td class="num">0.0565</td></tr><tr><td>Living street</td><td class="num">165</td><td class="num">8</td><td class="num">0.0412</td></tr><tr><td>Residential</td><td class="num">53,665</td><td class="num">3,649</td><td class="num">0.0403</td></tr><tr><td>Trunk</td><td class="num">385</td><td class="num">24</td><td class="num">0.0311</td></tr><tr><td>Pedestrian</td><td class="num">1,215</td><td class="num">56</td><td class="num">0.0295</td></tr><tr><td>Unclassified</td><td class="num">1,450</td><td class="num">64</td><td class="num">0.0242</td></tr><tr><td>Tertiary link</td><td class="num">155</td><td class="num">3</td><td class="num">0.0198</td></tr><tr><td>Primary link</td><td class="num">337</td><td class="num">10</td><td class="num">0.0193</td></tr><tr class=hl><td>Footway</td><td class="num">291,020</td><td class="num">7,832</td><td class="num">0.0168</td></tr><tr><td>Steps</td><td class="num">2,690</td><td class="num">17</td><td class="num">0.0070</td></tr><tr><td>Service</td><td class="num">51,382</td><td class="num">393</td><td class="num">0.0067</td></tr><tr><td>Path</td><td class="num">1,323</td><td class="num">8</td><td class="num">0.0029</td></tr><tr><td>Elevator</td><td class="num">9</td><td class="num">0</td><td class="num">0.0000</td></tr><tr><td>Demolished</td><td class="num">1</td><td class="num">0</td><td class="num">0.0000</td></tr><tr><td>Track</td><td class="num">321</td><td class="num">0</td><td class="num">0.0000</td></tr><tr><td>Corridor</td><td class="num">44</td><td class="num">0</td><td class="num">0.0000</td></tr><tr><td>Trunk link</td><td class="num">59</td><td class="num">0</td><td class="num">0.0000</td></tr><tr><td>Bridleway</td><td class="num">155</td><td class="num">0</td><td class="num">0.0000</td></tr></tbody></table></div>
+      </section>
+
+      <section class="proc-section" id="model">
+        <p class="proc-kicker">Step 6</p>
+        <h2>The model</h2>
+        <h3>Why Poisson regression</h3>
+        <p>The outcome is a <strong>count</strong>: zero crimes, one, two. Counts are never negative and are mostly small, so treating them as an ordinary continuous number is a poor fit. Poisson regression is built for counts. Here it predicts a crime <em>rate</em>, learned from the five features.</p>
+        <h3>Why gradient boosting</h3>
+        <p>The model is scikit-learn's <code>HistGradientBoostingRegressor</code> with Poisson loss. It builds a long sequence of small decision trees, and each new tree tries to fix the mistakes of the ones before it. Unlike a straight-line regression it can pick up non-linear patterns, such as "this road type matters, but only in these parts of the city".</p>
+        <h3>Settings</h3>
+        <div class="params"><span class="k">loss</span> = poisson<br><span class="k">max_iter</span> = 150 &nbsp;(trees)<br><span class="k">learning_rate</span> = 0.05<br><span class="k">max_depth</span> = 5<br><span class="k">min_samples_leaf</span> = 100<br><span class="k">l2_regularization</span> = 1.0<br><span class="k">categorical_features</span> = from_dtype &nbsp;(highway)<br><span class="k">random_state</span> = 42</div>
+        <p>The shallow trees, minimum leaf size and regularisation are there to stop the model memorising the few segments that do have crimes.</p>
+        <h3>Train / test split</h3>
+        <div class="cards">
+          <div class="mini"><div class="mini-num">338,716</div><div class="mini-label">training rows (80%)</div></div>
+          <div class="mini"><div class="mini-num">84,680</div><div class="mini-label">test rows (20%)</div></div>
+        </div>
+        <p>The split is random with a fixed seed. Each segment's exposure weight travels with it.</p>
+        <h3>The baseline</h3>
+        <p>To know whether the model is any good, it is compared with the simplest possible guess: <strong>every street has the same crime rate</strong> (total training crimes divided by total training length), scaled by each segment's length.</p>
+      </section>
+
+      <section class="proc-section" id="evaluation">
+        <p class="proc-kicker">Step 7</p>
+        <h2>How well does it work?</h2>
+        <h3>Poisson deviance</h3>
+        <p>Deviance measures how well predictions fit count data; lower is better. Unlike plain error measures, it is based on the Poisson distribution.</p>
+        <div class="cards">
+          <div class="mini"><div class="mini-num">0.1871</div><div class="mini-label">model deviance (test)</div></div>
+          <div class="mini"><div class="mini-num">0.2233</div><div class="mini-label">baseline deviance</div></div>
+          <div class="mini"><div class="mini-num">16.2%</div><div class="mini-label">improvement over baseline</div></div>
+        </div>
+        <p><strong>Cross-validation.</strong> Repeating the test on three different folds gave deviances of 0.1969, 0.1960 and 0.1947 (mean <strong>0.1959</strong>, standard deviation 0.0011). The result is stable across folds.</p>
+        <h3>Why MAE alone would mislead</h3>
+        <div class="table-wrap"><table class="proc-table"><thead><tr><th>Prediction</th><th class="num">Mean absolute error</th></tr></thead><tbody>
+          <tr><td>Always predict zero crimes</td><td class="num">0.0318</td></tr>
+          <tr><td>Constant-rate baseline</td><td class="num">0.0623</td></tr>
+          <tr class="hl"><td>The model</td><td class="num">0.0580</td></tr>
+        </tbody></table></div>
+        <p>"Always zero" has the lowest error, simply because 97.76% of segments really do have zero crimes. That is exactly why MAE cannot judge this model: a rule that says nothing useful scores best. Deviance does reward telling segments apart, so it is the main measure used.</p>
+        <h3>What the model relies on</h3>
+        <p>Permutation importance shuffles one feature at a time on the test set and measures how much worse the model gets (50,000 sampled test rows, 5 repeats, scored on Poisson deviance). Bigger means the model leans on that feature more.</p>
+        <div class="bars"><div class="bar-row" style="grid-template-columns:190px minmax(0,1fr) 80px"><span class="bar-label">x (east–west position)</span><span class="bar-track"><span class="bar-fill orange" style="width:100.0%"></span></span><span class="bar-value">0.0297</span></div><div class="bar-row" style="grid-template-columns:190px minmax(0,1fr) 80px"><span class="bar-label">highway (road type)</span><span class="bar-track"><span class="bar-fill orange" style="width:74.7%"></span></span><span class="bar-value">0.0222</span></div><div class="bar-row" style="grid-template-columns:190px minmax(0,1fr) 80px"><span class="bar-label">y (north–south position)</span><span class="bar-track"><span class="bar-fill orange" style="width:40.7%"></span></span><span class="bar-value">0.0121</span></div><div class="bar-row" style="grid-template-columns:190px minmax(0,1fr) 80px"><span class="bar-label">transit_ct (subway stations)</span><span class="bar-track"><span class="bar-fill " style="width:4.9%"></span></span><span class="bar-value">0.0015</span></div><div class="bar-row" style="grid-template-columns:190px minmax(0,1fr) 80px"><span class="bar-label">light_complaints</span><span class="bar-track"><span class="bar-fill " style="width:1.3%"></span></span><span class="bar-value">0.0004</span></div></div>
+        <p class="chart-note">Increase in Poisson deviance when the feature is shuffled.</p>
+        <p>Location and road type drive the predictions. Street-light complaints and subway counts add very little. That describes what <em>this model</em> uses, it does not prove that lighting or transit have no link to crime: complaint counts reflect who reports problems, not how well lit a street is.</p>
+      </section>
+
+      <section class="proc-section" id="score">
+        <p class="proc-kicker">Step 8</p>
+        <h2>From model to safety score</h2>
+        <ol>
+          <li>The trained model predicts a <strong>crime rate</strong> for every segment: <code>predicted_rate</code>.</li>
+          <li>All 423,396 segments are ranked by that rate, giving a <strong>risk percentile</strong> from 0 to 100.</li>
+          <li>The <strong>safety score</strong> is <code>100 − risk percentile</code>.</li>
+        </ol>
+        <div class="score-demo">
+          <div class="score-line"><span class="score-pin"></span></div>
+          <div class="score-ends"><span>Lowest risk · score 100</span><span>Highest risk · score 0</span></div>
+        </div>
+        <p>So a score of <strong>30 means riskier than 70% of all segments</strong>. Because it is a rank, the score only says how a segment compares with the others, never how much crime to expect. The colours on the map follow the same scale: green for the lowest-risk segments, then yellow and orange, up to red for the highest-risk ones.</p>
+      </section>
+
+      <section class="proc-section" id="website">
+        <p class="proc-kicker">Step 9</p>
+        <h2>Building the map</h2>
+        <h3>Drawing the segments</h3>
+        <p>The 423,396 segments, with their scores and counts, are packed into <strong>PMTiles</strong> vector tiles and drawn with <strong>MapLibre GL</strong> over an <strong>OpenFreeMap</strong> base map. Tiles are loaded only for the part of the city you are looking at, which is what keeps a map of this size fast.</p>
+        <h3>Street names</h3>
+        <p>About 20% of segments carry an OpenStreetMap street name. Most of the rest are footways, which OpenStreetMap almost never names. For the map, each unnamed segment takes the name of the <strong>named street running parallel to it within roughly 30 metres</strong>, so a sidewalk reads "Footway along West 34th Street". About 181,000 segments were named this way. If no street is close enough, the page looks up the nearest street label in the base map, and otherwise shows "Unnamed footway".</p>
+        <h3>Search and place names</h3>
+        <p>The search box lists each stretch of a street separately (so "Broadway" in Manhattan and in Queens are different results) and shows its neighbourhood. Neighbourhood and borough names come from public NYC neighbourhood boundary data; the park and water-body labels are placed by hand.</p>
+        <h3>Interaction</h3>
+        <ul>
+          <li>Hover a street for a quick name and score.</li>
+          <li>Rest on a street for about five seconds and it pops out, with the rest of that street outlined.</li>
+          <li>Click a segment for its length, crimes, light complaints, nearby stations, predicted rate and score.</li>
+        </ul>
+      </section>
+
+      <section class="proc-section" id="limits">
+        <p class="proc-kicker">Step 10</p>
+        <h2>Limits you should know about</h2>
+        <ul>
+          <li><strong>Reported crime, not actual safety.</strong> The score reflects what was reported to police, and reporting differs between places and people.</li>
+          <li><strong>Per segment, not per street.</strong> 55.4% of matched crimes sit on footways, so a segment's score describes a short stretch, often one side of a street.</li>
+          <li><strong>Unmatched crimes.</strong> 1,149 selected crimes were not within 50 ft of a kept segment and are not counted anywhere.</li>
+          <li><strong>Approximate locations.</strong> NYPD coordinates are approximate, so crimes can snap to a neighbouring street.</li>
+          <li><strong>311 reflects reporting, not lighting.</strong> A street with few complaints is not necessarily well lit.</li>
+          <li><strong>Only three months.</strong> October to December 2025 is a short window and misses seasons.</li>
+          <li><strong>Optimistic test.</strong> The train/test split is random, so neighbouring segments can sit on both sides of the split and the model may look better than it would on truly new areas.</li>
+          <li><strong>A percentile rank.</strong> It compares segments with each other; it is not a probability.</li>
+          <li><strong>Known data gap.</strong> Some car-road centerlines are missing from the segment file, especially in parts of Midtown, so those blocks show mainly sidewalks.</li>
+        </ul>
+      </section>
+
+      <section class="proc-section" id="next">
+        <p class="proc-kicker">Step 11</p>
+        <h2>What would come next</h2>
+        <ul>
+          <li><strong>Test on a future month.</strong> Train on October and November and test on December, a fairer check than a random split.</li>
+          <li><strong>Test by area.</strong> Hold out whole neighbourhoods or boroughs to see whether the model works in places it has never seen.</li>
+          <li><strong>Try other model types</strong> and compare them with this one.</li>
+        </ul>
+      </section>
+
+      <section class="proc-section" id="glossary">
+        <p class="proc-kicker">Reference</p>
+        <h2>Glossary</h2>
+        <dl class="glossary">
+          <dt>Segment</dt><dd>A stretch of walkable street between two junctions. The unit of analysis for every number on this site.</dd>
+          <dt>Footway</dt><dd>OpenStreetMap's word for pedestrian paths, mostly sidewalks and crosswalks.</dd>
+          <dt>Exposure</dt><dd>How much opportunity something has to happen. Here, segment length: a longer street has more room for crimes.</dd>
+          <dt>Poisson regression</dt><dd>A way to predict counts and rates that respects the fact that counts are whole numbers that cannot be negative.</dd>
+          <dt>Gradient boosting</dt><dd>Building many small decision trees one after another, each correcting the previous ones' errors.</dd>
+          <dt>Poisson deviance</dt><dd>A measure of how well predicted counts match real counts. Lower is better.</dd>
+          <dt>Permutation importance</dt><dd>Shuffle one input and see how much worse predictions get. A big drop means the model relies on it.</dd>
+          <dt>Percentile</dt><dd>A rank scaled from 0 to 100. A 70th percentile risk is higher than 70% of segments.</dd>
+        </dl>
+        <p style="margin-top:28px"><a class="proc-cta" href="#map" data-view="map">Back to the map →</a></p>
+      </section>
+    </main>
+  </div>
+
+
+  </div><!-- /view-process -->
+  <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-content">
+        <p class="attribution">
+          Data: NYPD Complaint Data (9s4h-37hy) · NYC 311 Street Light Conditions (erm2-nwe9) ·
+          MTA Subway Stations (39hk-dx4f) · OpenStreetMap contributors (ODbL) ·
+          NYC Building Footprints (DOITT)
+        </p>
+        <p class="attribution">Drawings by <span class="artist-credit">TODO</span></p>
+      </div>
+    </footer>
+  </div>
+
+  <script src="lib/maplibre-gl.js"></script>
+  <script src="lib/pmtiles.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+(function () {
+  var vm = document.getElementById('view-map');
+  var vp = document.getElementById('view-process');
+  var TITLES = { map: 'NightWalk NYC - Night Crime Safety Map', process: 'Process \u00b7 NightWalk NYC' };
+
+  function show(name, push) {
+    var isP = name === 'process';
+    vm.hidden = isP;
+    vp.hidden = !isP;
+    document.querySelectorAll('.nav-tab').forEach(function (t) {
+      var on = t.dataset.view === name;
+      t.classList.toggle('is-active', on);
+      if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    });
+    document.title = TITLES[name];
+    window.scrollTo(0, 0);
+    if (!isP && window.map && window.map.resize) setTimeout(function () { window.map.resize(); }, 30);
+    if (push) { try { history.pushState(null, '', '#' + name); } catch (e) {} }
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-view]');
+    if (!a) return;
+    e.preventDefault();
+    show(a.dataset.view, true);
+  });
+
+  function route() { show(location.hash === '#process' ? 'process' : 'map', false); }
+  window.addEventListener('popstate', route);
+  window.addEventListener('hashchange', route);
+
+  // Table of contents on the Process tab
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var byId = {};
+  links.forEach(function (a) {
+    byId[a.getAttribute('href').slice(1)] = a;
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting && byId[en.target.id]) {
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          byId[en.target.id].classList.add('is-active');
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    document.querySelectorAll('.proc-section').forEach(function (sec) { io.observe(sec); });
+  }
+  route();
+})();
+</script>
+</body>
+</html>
