@@ -223,10 +223,6 @@ Then open http://localhost:8000. An internet connection is needed for the base m
 - Neighbourhood boundaries: public NYC neighbourhood polygons from GitHub (`HodgesWardElliott/custom-nyc-neighborhoods`)
 - Fonts: Archivo, Inter and IBM Plex Mono (Google Fonts)
 
----
 
-## AI Use and Methodology
 
-Since Poisson regression was a modelling approach that had not been covered in class, I used an LLM as a learning and development aid to understand the methodology and establish an initial structure for the notebook and model. The AI assistance helped me understand how the modelling approach could be applied to count-based crime data and how the different stages of the analysis could be organised.
 
-The initial structure was then developed using the actual NYC datasets, with the data-cleaning process, spatial joins, feature construction, model training and evaluation carried out through the project workflow. I reviewed the outputs and refined the methodology and analytical decisions based on the results. The final reported figures, model performance metrics and interpretations are based on the final executed notebook.
