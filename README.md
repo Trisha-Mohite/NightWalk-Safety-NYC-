@@ -185,32 +185,6 @@ The map is a static site (no server code) hosted on GitHub Pages. It has two tab
 - **Process tab:** a step-by-step explanation of the data, cleaning, model and evaluation.
 - **Street names:** most footways have no name in OpenStreetMap, so unnamed segments take the name of the parallel named street within about 30 metres (for example "Footway along West 34th Street").
 
-### Repository structure
-
-```
-index.html              the whole site (Map and Process tabs)
-ref-empire-state.png    skyline drawing in the header
-css/main.css            styles
-js/main.js              map, search and interaction code
-lib/                    MapLibre GL and PMTiles libraries
-tiles/segments.pmtiles  vector tiles for all 423,396 segments
-data/results.json       model results shown on the page
-data/street_index.json  search index (street stretches and neighbourhoods)
-data/segment_names.json derived names for unnamed segments
-data/places.json        neighbourhood, park and water labels
-*.ipynb                 analysis notebooks
-```
-
-### Run it locally
-
-The tile file needs a server that supports range requests, so use `http-server` rather than opening the file directly or using `python -m http.server`:
-
-```bash
-npx http-server -p 8000
-```
-
-Then open http://localhost:8000. An internet connection is needed for the base map and fonts.
-
 ---
 
 ## Data and credits
